@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vistula Campus Room &amp; Equipment Booking Portal</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <span class="brand-tag">VISTULA UNIVERSITY | TEAM PROJECT IT (74378 &amp; 72564)</span>
+                <h1>Campus Room &amp; Equipment Booking</h1>
+            </div>
+            <div class="topbar-actions">
+                <a class="btn btn-quiet" href="/swagger-ui.html" target="_blank" rel="noopener">OpenAPI / Swagger</a>
+                <a class="btn btn-quiet" href="/api/info" target="_blank" rel="noopener">API Status</a>
+                <div id="session-pill" class="session-box hidden">
+                    <span id="session-user-label" class="mono"></span>
+                    <span id="session-role-badge" class="badge"></span>
+                    <button id="logout-btn" type="button" class="btn btn-quiet">Sign out</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="auth-panel" class="panel auth-panel" aria-label="Account authentication">
+            <div class="auth-grid">
+                <div>
+                    <p class="eyebrow">Demo Access &amp; RBAC</p>
+                    <h2>Sign in to reserve rooms or manage campus resources</h2>
+                    <p class="muted">Browse rooms and equipment freely below, or choose a demo role to test student reservations, time-slot conflict detection, admin approvals, and SQL utilization analytics.</p>
+                    <div class="demo-buttons">
+                        <button type="button" class="btn btn-primary demo-login-btn" data-user="student74378" data-pass="demo74378">
+                            Demo: Student 74378
+                        </button>
+                        <button type="button" class="btn btn-secondary demo-login-btn" data-user="student72564" data-pass="demo72564">
+                            Demo: Student 72564
+                        </button>
+                        <button type="button" class="btn btn-secondary demo-login-btn" data-user="admin" data-pass="admin2026">
+                            Demo: Campus Admin
+                        </button>
+                    </div>
+                </div>
+                <form id="login-form" class="login-form">
+                    <div class="form-tabs">
+                        <button type="button" id="mode-login-btn" class="tab-mini active">Sign in</button>
+                        <button type="button" id="mode-register-btn" class="tab-mini">Register Student</button>
+                    </div>
+                    <div class="field-row">
+                        <label for="auth-username">Username</label>
+                        <input id="auth-username" type="text" required placeholder="e.g. student74378">
+                    </div>
+                    <div class="field-row">
+                        <label for="auth-password">Password</label>
+                        <input id="auth-password" type="password" required placeholder="Password">
+                    </div>
+                    <div id="register-extra" class="hidden">
+                        <div class="field-row">
+                            <label for="auth-fullname">Full name</label>
+                            <input id="auth-fullname" type="text" placeholder="Jan Kowalski">
+                        </div>
+                        <div class="field-row">
+                            <label for="auth-studentid">Student ID</label>
+                            <input id="auth-studentid" type="text" placeholder="75100">
+                        </div>
+                    </div>
+                    <button id="auth-submit-btn" type="submit" class="btn btn-primary full-width">Sign in</button>
+                </form>
+            </div>
+        </section>
+
+        <div id="status-banner" class="banner-alert hidden" role="status" aria-live="polite"></div>
+
+        <nav class="main-nav" aria-label="Workspace sections">
+            <button type="button" class="nav-tab active" data-tab="catalog">Rooms &amp; New Booking</button>
+            <button type="button" class="nav-tab" data-tab="bookings">Reservations &amp; Schedule</button>
+            <button type="button" class="nav-tab" data-tab="analytics">Utilization Analytics (SQL)</button>
+            <button type="button" id="admin-tab-btn" class="nav-tab hidden" data-tab="admin">Admin Inventory</button>
+        </nav>
+
+        <section id="tab-catalog" class="tab-section">
+            <div class="workspace-split">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">Step 1: Choose Facility</p>
+                            <h2>Campus Rooms &amp; Labs</h2>
+                        </div>
+                        <span id="rooms-count" class="mono muted">0 rooms</span>
+                    </div>
+
+                    <form id="room-filter-form" class="filter-bar">
+                        <input id="filter-room-q" type="search" placeholder="Search code, room, or type..." aria-label="Search rooms">
+                        <input id="filter-room-building" type="text" placeholder="Building (e.g. Main Building A)" aria-label="Filter by building">
+                        <input id="filter-room-cap" type="number" min="0" placeholder="Min seats" aria-label="Minimum capacity">
+                        <button type="submit" class="btn btn-secondary">Filter</button>
+                        <button type="button" id="filter-room-reset" class="btn btn-quiet">Reset</button>
+                    </form>
+
+                    <div id="rooms-list" class="room-list" aria-live="polite"></div>
+                </div>
+
+                <aside class="panel booking-composer">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">Step 2: Reserve Slot</p>
+                            <h2>Create Reservation</h2>
+                        </div>
+                    </div>
+                    <form id="booking-form" class="stack-form">
+                        <div class="field-row">
+                            <label for="booking-room">Selected room</label>
+                            <select id="booking-room" required></select>
+                        </div>
+                        <div class="field-row">
+                            <label for="booking-title">Session title</label>
+                            <input id="booking-title" type="text" required maxlength="140" placeholder="e.g. Database Lab Group Meeting">
+                        </div>
+                        <div class="two-col">
+                            <div class="field-row">
+                                <label for="booking-start">Start date &amp; time</label>
+                                <input id="booking-start" type="datetime-local" required>
+                            </div>
+                            <div class="field-row">
+                                <label for="booking-end">End date &amp; time</label>
+                                <input id="booking-end" type="datetime-local" required>
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <label for="booking-notes">Notes (optional)</label>
+                            <textarea id="booking-notes" rows="2" maxlength="400" placeholder="Setup notes or equipment details..."></textarea>
+                        </div>
+                        <div class="field-row">
+                            <span class="label-text">Attach campus equipment (optional)</span>
+                            <div id="equipment-picker" class="equipment-picker"></div>
+                        </div>
+                        <button id="booking-submit-btn" type="submit" class="btn btn-primary full-width">Submit Reservation</button>
+                    </form>
+                </aside>
+            </div>
+        </section>
+
+        <section id="tab-bookings" class="tab-section hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Transactional Schedule</p>
+                        <h2>Reservations Ledger</h2>
+                    </div>
+                    <div class="filter-inline">
+                        <select id="booking-scope-select" aria-label="Booking scope">
+                            <option value="mine">My / Managed Bookings</option>
+                            <option value="schedule">Public Approved Schedule</option>
+                        </select>
+                        <select id="booking-status-filter" aria-label="Booking status filter">
+                            <option value="">All statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="APPROVED">APPROVED</option>
+                            <option value="REJECTED">REJECTED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                        <button type="button" id="refresh-bookings-btn" class="btn btn-secondary">Refresh</button>
+                    </div>
+                </div>
+                <div id="bookings-list" class="bookings-list" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section id="tab-analytics" class="tab-section hidden">
+            <div class="panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Relational SQL Reporting (Student 72564)</p>
+                        <h2>Room Utilization &amp; Equipment Demand</h2>
+                    </div>
+                    <div class="filter-inline">
+                        <label for="analytics-min-units" class="muted">Min requested units:</label>
+                        <input id="analytics-min-units" type="number" min="1" value="1" style="width: 72px;">
+                        <button type="button" id="refresh-analytics-btn" class="btn btn-secondary">Refresh Report</button>
+                    </div>
+                </div>
+
+                <div id="analytics-kpis" class="kpi-strip"></div>
+
+                <div class="analytics-tables">
+                    <div>
+                        <h3>Room Utilization (LEFT JOIN + GROUP BY)</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Room</th>
+                                        <th>Building</th>
+                                        <th>Seats</th>
+                                        <th>Total</th>
+                                        <th>Approved</th>
+                                        <th>Pending</th>
+                                        <th>Approved Hrs</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="analytics-rooms-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div>
+                        <h3>Equipment Demand (INNER JOIN + HAVING)</h3>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Asset</th>
+                                        <th>Category</th>
+                                        <th>Total Stock</th>
+                                        <th>Bookings</th>
+                                        <th>Requested Units</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="analytics-equipment-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-admin" class="tab-section hidden">
+            <div class="workspace-split equal-split">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">Admin Only</p>
+                            <h2>Add Campus Room</h2>
+                        </div>
+                    </div>
+                    <form id="admin-room-form" class="stack-form">
+                        <div class="two-col">
+                            <div class="field-row">
+                                <label for="admin-room-code">Room code</label>
+                                <input id="admin-room-code" type="text" required placeholder="E-210">
+                            </div>
+                            <div class="field-row">
+                                <label for="admin-room-capacity">Capacity</label>
+                                <input id="admin-room-capacity" type="number" min="1" required value="20">
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <label for="admin-room-name">Room name</label>
+                            <input id="admin-room-name" type="text" required placeholder="Innovation Studio E-210">
+                        </div>
+                        <div class="two-col">
+                            <div class="field-row">
+                                <label for="admin-room-building">Building</label>
+                                <input id="admin-room-building" type="text" required placeholder="Main Building A">
+                            </div>
+                            <div class="field-row">
+                                <label for="admin-room-type">Room type</label>
+                                <input id="admin-room-type" type="text" required placeholder="Lab">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Create Room</button>
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <p class="eyebrow">Admin Only</p>
+                            <h2>Add Campus Equipment</h2>
+                        </div>
+                    </div>
+                    <form id="admin-equip-form" class="stack-form">
+                        <div class="two-col">
+                            <div class="field-row">
+                                <label for="admin-equip-tag">Asset tag</label>
+                                <input id="admin-equip-tag" type="text" required placeholder="EQ-VR-06">
+                            </div>
+                            <div class="field-row">
+                                <label for="admin-equip-qty">Quantity total</label>
+                                <input id="admin-equip-qty" type="number" min="1" required value="4">
+                            </div>
+                        </div>
+                        <div class="field-row">
+                            <label for="admin-equip-name">Equipment name</label>
+                            <input id="admin-equip-name" type="text" required placeholder="Wireless Presenter & Laser">
+                        </div>
+                        <div class="field-row">
+                            <label for="admin-equip-cat">Category</label>
+                            <input id="admin-equip-cat" type="text" required placeholder="AV Display">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Equipment</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <span>Vistula Campus Room &amp; Equipment Booking Portal | Spring Boot 3.5 + PostgreSQL</span>
+            <span>Team Project - IT | Students 74378 &amp; 72564</span>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
