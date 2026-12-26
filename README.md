@@ -11,10 +11,10 @@ Shared Semester Project for **Team Project - IT** (Vistula University, Winter 20
 
 ## Deployment & Collaboration Links
 
-- **Public Deployed Application:** `[PASTE_RENDER_PUBLIC_URL_HERE]`
-- **Swagger / OpenAPI UI:** `[PASTE_RENDER_PUBLIC_URL_HERE]/swagger-ui.html`
-- **Primary GitHub Repository (`74378`):** `https://github.com/vistula-team-project-74378/vistula-campus-booking`
-- **Partner Pull Request (`72564 -> 74378`):** `[PASTE_MERGED_PR_URL_HERE]`
+- **Public Deployed Application:** https://vistula-campus-booking.onrender.com
+- **Swagger / OpenAPI UI:** https://vistula-campus-booking.onrender.com/swagger-ui.html
+- **Primary GitHub Repository (`74378`):** https://github.com/vistula-team-project-74378/vistula-campus-booking
+- **Partner Pull Request (`72564 -> 74378`, Merged):** https://github.com/vistula-team-project-74378/vistula-campus-booking/pull/1
 
 ### Demo Test Accounts (Safe Non-Personal Credentials)
 
